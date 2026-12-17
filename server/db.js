@@ -28,13 +28,15 @@ function toPg(sql, params) {
   return sql.replace(/\?/g, () => `$${++i}`);
 }
 
+const sqliteParams = (params) => params.map((value) => typeof value === 'boolean' ? Number(value) : value);
+
 /** Run a query and return all rows. */
 export async function query(sql, params = []) {
   if (USE_PG) {
     const r = await pgPool.query(toPg(sql, params), params);
     return r.rows;
   }
-  return sqlite.prepare(sql).all(...params);
+  return sqlite.prepare(sql).all(...sqliteParams(params));
 }
 
 /** Run a query and return the first row (or undefined). */
@@ -43,7 +45,7 @@ export async function queryOne(sql, params = []) {
     const r = await pgPool.query(toPg(sql, params), params);
     return r.rows[0];
   }
-  return sqlite.prepare(sql).get(...params);
+  return sqlite.prepare(sql).get(...sqliteParams(params));
 }
 
 /** Insert/update/delete with RETURNING — returns the affected row. */
@@ -52,7 +54,7 @@ export async function mutate(sql, params = []) {
     const r = await pgPool.query(toPg(sql, params), params);
     return r.rows[0];
   }
-  return sqlite.prepare(sql).get(...params);
+  return sqlite.prepare(sql).get(...sqliteParams(params));
 }
 
 export async function exec(sql) {
