@@ -18,7 +18,7 @@ if (USE_PG) {
   pgPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: false } });
 } else {
   const { DatabaseSync } = await import('node:sqlite');
-  const dbPath = process.env.DB_PATH || path.join(__dirname, 'data.db');
+  const dbPath = process.env.DB_PATH || (process.env.VERCEL ? '/tmp/exceptional-ai-videos.db' : path.join(__dirname, 'data.db'));
   sqlite = new DatabaseSync(dbPath);
   sqlite.exec('PRAGMA journal_mode = WAL;');
 }
@@ -257,7 +257,7 @@ export async function initDb() {
   if (Number(slideCount.c) === 0) {
     for (const s of DEFAULT_SLIDES) {
       await mutate(
-        'INSERT INTO slides (kicker, headline, description, image_url, layout, cta1_label, cta1_link, cta2_label, cta2_link, sort_order, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
+        'INSERT INTO slides (kicker, headline, description, image_url, layout, cta1_label, cta1_link, cta2_label, cta2_link, sort_order, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE)',
         [s.kicker, s.headline, s.description, s.image_url, s.layout, s.cta1_label, s.cta1_link, s.cta2_label, s.cta2_link, s.sort_order]
       );
     }
@@ -267,7 +267,7 @@ export async function initDb() {
   const svcCount = await queryOne('SELECT COUNT(*) AS c FROM services');
   if (Number(svcCount.c) === 0) {
     for (let i = 0; i < DEFAULT_SERVICES.length; i++) {
-      await mutate('INSERT INTO services (title, description, sort_order, is_published) VALUES (?, ?, ?, 1)', [
+      await mutate('INSERT INTO services (title, description, sort_order, is_published) VALUES (?, ?, ?, TRUE)', [
         DEFAULT_SERVICES[i][0],
         DEFAULT_SERVICES[i][1],
         i + 1,

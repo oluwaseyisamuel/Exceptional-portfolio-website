@@ -101,20 +101,27 @@ npm start                   # Express serves the API + built website on :4000
 
 ## Deployment
 
-**Option A — single server (simplest):** deploy to any Node host
-(Render, Railway, Fly.io, a VPS). Set `PORT`, `JWT_SECRET`, `ADMIN_EMAIL`,
-`ADMIN_PASSWORD` in the host's environment settings, run `npm run build` and
-`npm start`. The SQLite file and uploaded images live on the server — use a
-host with persistent disk, or set `DATABASE_URL` to a managed PostgreSQL
-(e.g. Neon, Supabase, Render Postgres) for a fully persistent setup.
+**Option A — Vercel (single project):** this repo includes a Vercel serverless
+entry point in `api/[...path].js` and SPA routing in `vercel.json`. Import the
+GitHub repository into Vercel and configure these environment variables before
+using the site:
 
-**Option B — split deploy (Vercel frontend):**
-1. Deploy the **backend** to Render/Railway/Fly (Option A) with a PostgreSQL
-   `DATABASE_URL`.
-2. Deploy the **frontend** to Vercel (this repo includes `vercel.json` for
-   SPA routing). Set `VITE_API_URL` to your backend URL.
-3. On the backend, set `CLIENT_URL=https://your-site.vercel.app`,
-   `COOKIE_SAMESITE=none`, `COOKIE_SECURE=true`.
+- `DATABASE_URL` — a managed PostgreSQL connection string (required; Vercel
+  serverless instances cannot persist the local SQLite file).
+- `JWT_SECRET` — a long random string (`openssl rand -hex 32`).
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` — your private admin login; choose a strong
+  unique password. They are only used to seed the first admin account.
+
+Run `npm run build`; Vercel uses `dist` for the frontend and the API function
+for `/api/*`. Image uploads are stored as data URLs in PostgreSQL so they work
+without a persistent filesystem. Never use the local SQLite fallback in
+production.
+
+**Option B — single Node server:** deploy to any Node host (Render, Railway,
+Fly.io, or a VPS). Set `PORT`, `JWT_SECRET`, `ADMIN_EMAIL`, and
+`ADMIN_PASSWORD` in the host environment, then run `npm run build` and
+`npm start`. The local SQLite file works on hosts with persistent disk; for
+reliable production persistence set `DATABASE_URL` to managed PostgreSQL.
 
 ---
 
@@ -151,6 +158,7 @@ host with persistent disk, or set `DATABASE_URL` to a managed PostgreSQL
 
 ```
 ├── index.html                  SEO meta, fonts, structured data
+├── api/[...path].js            Vercel serverless API entry point
 ├── public/
 │   ├── images/                 Your portraits
 │   ├── robots.txt · sitemap.xml
